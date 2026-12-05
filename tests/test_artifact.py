@@ -21,6 +21,35 @@ def test_windows_lowercase_lib_dist_info():
     assert get_pypi_names_and_version(files) == {"idyntree": "15.1.0"}
 
 
+def test_windows_py315_lib_python_dist_info():
+    """conda-forge's Python 3.15 builds for Windows use lib/python/site-packages/.
+
+    Regression test for https://github.com/prefix-dev/parselmouth/issues/100.
+    """
+    files = ["lib/python/site-packages/pyyaml-6.0.3.dist-info/METADATA"]
+    assert get_pypi_names_and_version(files) == {"pyyaml": "6.0.3"}
+
+
+def test_free_threaded_dist_info():
+    """Free-threaded builds (python_abi *_cp314t, *_cp315t) on Linux and macOS
+    use lib/pythonX.Yt/site-packages/. Paths from markupsafe-3.0.4 linux-64
+    py314h3d6373c_4 and osx-arm64 py315h5d8386d_5.
+    """
+    files = ["lib/python3.14t/site-packages/markupsafe-3.0.4.dist-info/METADATA"]
+    assert get_pypi_names_and_version(files) == {"markupsafe": "3.0.4"}
+
+    files = ["lib/python3.15t/site-packages/markupsafe-3.0.4.dist-info/METADATA"]
+    assert get_pypi_names_and_version(files) == {"markupsafe": "3.0.4"}
+
+
+def test_other_lib_python_dirs_excluded():
+    files = [
+        "lib/pythonfoo/site-packages/foo-1.0.0.dist-info/METADATA",
+        "share/some-tool/bundledpython/lib/python3.14t/site-packages/bar-2.0.0.dist-info/METADATA",
+    ]
+    assert get_pypi_names_and_version(files) == {}
+
+
 def test_egg_info_in_site_packages():
     files = ["lib/python3.10/site-packages/foo-1.2.3.egg-info/PKG-INFO"]
     assert get_pypi_names_and_version(files) == {"foo": "1.2.3"}

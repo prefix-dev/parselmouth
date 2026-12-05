@@ -15,13 +15,15 @@ egg_info_pattern = r"([^/]+?)-(\d+[^/]*)\.egg-info\/PKG-INFO"
 dist_pattern_compiled = re.compile(dist_info_pattern)
 egg_pattern_compiled = re.compile(egg_info_pattern)
 
-# Matches paths that start with one of the three canonical site-packages
+# Matches paths that start with one of the canonical site-packages
 # locations of a conda environment:
 #   - "site-packages/"                        (noarch packages)
 #   - "lib/pythonX.Y/site-packages/"          (Linux / macOS)
-#   - "Lib/site-packages/" or "lib/site-packages/" (Windows)
+#   - "lib/pythonX.Yt/site-packages/"         (Linux / macOS, free-threaded)
+#   - "Lib/site-packages/" or "lib/site-packages/" (Windows, Python <= 3.14)
+#   - "lib/python/site-packages/"             (Windows, Python >= 3.15)
 site_packages_prefix_pattern = re.compile(
-    r"^(?:site-packages|lib/python\d+(?:\.\d+)?/site-packages|[Ll]ib/site-packages)/"
+    r"^(?:site-packages|lib/python(?:\d+(?:\.\d+)?t?)?/site-packages|[Ll]ib/site-packages)/"
 )
 
 
