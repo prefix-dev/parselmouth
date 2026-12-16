@@ -1,3 +1,4 @@
+import re
 from typing import Annotated, Optional
 
 import typer
@@ -231,11 +232,12 @@ def remove(
 @app.command()
 def delete(
     names: Annotated[
-        list[str],
+        Optional[list[str]],
         typer.Argument(
-            help="Conda package names whose records to remove from the index."
+            help="Conda package names whose records to remove from the index. "
+            "Optional when --match is given."
         ),
-    ],
+    ] = None,
     channel: SupportedChannels = SupportedChannels.CONDA_FORGE,
     subdir: Annotated[
         Optional[list[str]],
@@ -244,22 +246,53 @@ def delete(
             help="Limit to specific subdirs (repeatable). Defaults to all subdirs.",
         ),
     ] = None,
+    only_null: Annotated[
+        bool,
+        typer.Option(
+            "--only-null",
+            help="Only remove records without a PyPI mapping; keep mapped ones.",
+        ),
+    ] = False,
+    match: Annotated[
+        Optional[str],
+        typer.Option(
+            "--match",
+            help="Only remove records where this regex is found in the filename "
+            "or in one of the dependencies, e.g. '_cp315t?$|py315'.",
+        ),
+    ] = None,
     dry_run: bool = True,
 ):
     """
-    Delete existing mapping records for the given conda package names from R2
-    and the channel index, forcing the next updater run to re-extract them
-    with current extraction logic.
+    Delete existing mapping records from R2 and the channel index, forcing the
+    next updater run to re-extract them with current extraction logic.
+
+    Records must satisfy all given filters. Nothing is deleted unless
+    --no-dry-run is passed.
 
     Use this after fixing a bug in mapping extraction (e.g. a change to
     `extract_artifact_mapping`) that has removed previously-stored
     records.
+
+    Prefer the `delete_records.yml` workflow for real runs. When running this
+    locally with --no-dry-run, pause the updater workflow of the channel: both
+    rewrite the whole channel index.
     """
+    if not names and not match:
+        raise typer.BadParameter("Pass at least one package name or --match.")
+    if match:
+        try:
+            re.compile(match)
+        except re.error as e:
+            raise typer.BadParameter(f"Invalid --match regex: {e}")
+
     delete_main(
         names=names,
         channel=channel,
         subdirs=subdir,
         dry_run=dry_run,
+        only_null=only_null,
+        match=match,
     )
 
 

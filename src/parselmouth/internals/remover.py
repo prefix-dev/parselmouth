@@ -47,9 +47,14 @@ async def remove_from_s3(sha_to_remove: list[str]):
     access_key_secret = os.getenv("R2_PREFIX_SECRET_ACCESS_KEY", "")
     bucket_name = os.getenv("R2_PREFIX_BUCKET", "conda")
 
+    # Must resolve to the same endpoint as `S3` in s3.py, which holds the index
+    endpoint_url = (
+        os.getenv("R2_PREFIX_ENDPOINT")
+        or os.getenv("AWS_ENDPOINT_URL")
+        or f"https://{account_id}.r2.cloudflarestorage.com"
+    )
+
     session = aioboto3.Session(
-        # service_name="s3",
-        # endpoint_url=f"https://{account_id}.r2.cloudflarestorage.com",
         aws_access_key_id=f"{access_key_id}",
         aws_secret_access_key=f"{access_key_secret}",
         region_name="eeur",  # Must be one of: wnam, enam, weur, eeur, apac, auto
@@ -59,7 +64,7 @@ async def remove_from_s3(sha_to_remove: list[str]):
     )
     async with session.client(  # type: ignore[call-overload]
         "s3",
-        endpoint_url=f"https://{account_id}.r2.cloudflarestorage.com",
+        endpoint_url=endpoint_url,
         config=config,
     ) as s3_client:
         tasks = [
