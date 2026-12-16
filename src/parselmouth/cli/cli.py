@@ -4,6 +4,7 @@ from typing import Annotated, Optional
 import typer
 
 from parselmouth.explorer import explore_package
+from parselmouth.internals.backfill import main as backfill_main
 from parselmouth.internals.channels import SupportedChannels
 from parselmouth.internals.check_one import main as check_one_main
 from parselmouth.internals.deleter import delete_main
@@ -294,6 +295,20 @@ def delete(
         only_null=only_null,
         match=match,
     )
+
+
+@app.command()
+def upload_missing(
+    channel: SupportedChannels = SupportedChannels.CONDA_FORGE,
+    dry_run: bool = True,
+):
+    """
+    Upload the hash objects that are in the channel index but missing in R2.
+
+    Existing objects and the index are never changed. Nothing is uploaded
+    unless --no-dry-run is passed.
+    """
+    backfill_main(channel=channel, dry_run=dry_run)
 
 
 @app.command()

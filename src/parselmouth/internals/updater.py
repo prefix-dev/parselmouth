@@ -29,7 +29,10 @@ names_mapping: IndexMapping = IndexMapping.model_construct(root={})
 
 async def async_upload_package(
     s3_client, pkg_body: str, package_hash, bucket_name: str
-):
+) -> bool:
+    """
+    Upload a single mapping entry. Returns whether the upload succeeded.
+    """
     try:
         # output = pkg_body.model_dump_json()
         output_as_file = io.BytesIO(pkg_body.encode("utf-8"))
@@ -37,12 +40,21 @@ async def async_upload_package(
         await s3_client.upload_fileobj(
             output_as_file, bucket_name, f"hash-v0/{package_hash}"
         )
+        return True
     except Exception as e:
         logging.error(f"could not upload it {package_hash} {e}")
+        return False
 
 
 async def upload_to_s3(names_mapping: IndexMapping):
+    """
+    Upload all mapping entries.
+
+    Raises if any upload failed. Otherwise the entries would be merged into the
+    index, and later runs would skip them although their objects are missing.
+    """
     total = 0
+    failed = 0
     load_dotenv()
     account_id = os.getenv("R2_PREFIX_ACCOUNT_ID", "default")
     access_key_id = os.getenv("R2_PREFIX_ACCESS_KEY_ID", "")
@@ -83,12 +95,16 @@ async def upload_to_s3(names_mapping: IndexMapping):
         ]
 
         for task in asyncio.as_completed(tasks):
-            await task
+            if not await task:
+                failed += 1
             total += 1
             if total % 1000 == 0:
                 logging.warning(
                     f"Done {total} dumping to S3 from {len(names_mapping.root)}"
                 )
+
+    if failed:
+        raise RuntimeError(f"{failed} of {total} uploads to S3 failed")
 
 
 def main(
