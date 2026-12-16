@@ -2,6 +2,7 @@ import io
 import json
 import logging
 import os
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Optional, Annotated
 from dotenv import load_dotenv
 import boto3
@@ -165,6 +166,30 @@ class S3:
         self._s3_client.upload_fileobj(
             output_as_file, self.bucket_name, f"hash-{CURRENT_VERSION}/{file_name}"
         )
+
+    def list_mapping_hashes(self) -> set[str]:
+        """
+        List the hashes of all uploaded mapping entries, across all channels.
+        """
+        prefix = f"hash-{CURRENT_VERSION}/"
+
+        def list_prefix(hex_prefix: str) -> list[str]:
+            paginator = self._s3_client.get_paginator("list_objects_v2")
+            return [
+                obj["Key"].removeprefix(prefix)
+                for page in paginator.paginate(
+                    Bucket=self.bucket_name, Prefix=prefix + hex_prefix
+                )
+                for obj in page.get("Contents", [])
+            ]
+
+        # There are millions of objects and a page holds at most 1000 of them,
+        # so split the listing by the first two characters of the hash.
+        hashes: set[str] = set()
+        with ThreadPoolExecutor(max_workers=32) as executor:
+            for keys in executor.map(list_prefix, (f"{i:02x}" for i in range(256))):
+                hashes.update(keys)
+        return hashes
 
     def upload_index(self, entry: IndexMapping, channel: SupportedChannels):
         output = entry.model_dump_json()

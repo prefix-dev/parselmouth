@@ -18,3 +18,10 @@ run `delete_records.yml` to remove the wrong records; the next updater run adds 
 4. Enable the updater again, e.g. `gh workflow enable updater_conda_forge.yml`.
 
 The deleted hashes return a 404 until the updater has processed them.
+
+## Uploading missing records
+
+If a package is in the channel index but its hash returns a 404, the updaters do not repair it, because they
+skip packages that are already in the index. `upload_missing_records.yml` uploads such records from the index.
+It never changes existing records or the index, so the updaters can stay enabled. Do not run it at the same
+time as `delete_records.yml`.

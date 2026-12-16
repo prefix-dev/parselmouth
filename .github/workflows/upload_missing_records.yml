@@ -1,0 +1,42 @@
+name: Upload missing mapping records
+
+# Uploads the hash objects that are in the channel index but missing in R2.
+# See README.md in this directory.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'The conda channel to repair'
+        required: true
+        type: choice
+        options:
+          - conda-forge
+          - bioconda
+          - pytorch
+          - tango-controls
+        default: conda-forge
+      dry_run:
+        description: 'Only count what would be uploaded'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  upload_missing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: prefix-dev/setup-pixi@v0.10.1
+
+      - name: Upload missing records
+        run: pixi run parselmouth upload-missing --channel "$CHANNEL" "$DRY_RUN_FLAG"
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          DRY_RUN_FLAG: ${{ inputs.dry_run && '--dry-run' || '--no-dry-run' }}
+          R2_PREFIX_ACCOUNT_ID: ${{ secrets.R2_PREFIX_ACCOUNT_ID }}
+          R2_PREFIX_ACCESS_KEY_ID: ${{ secrets.R2_PREFIX_ACCESS_KEY_ID }}
+          R2_PREFIX_SECRET_ACCESS_KEY: ${{ secrets.R2_PREFIX_SECRET_ACCESS_KEY }}
+          R2_PREFIX_BUCKET: ${{ secrets.R2_PREFIX_BUCKET }}
