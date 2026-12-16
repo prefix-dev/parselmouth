@@ -21,9 +21,9 @@ egg_pattern_compiled = re.compile(egg_info_pattern)
 #   - "lib/pythonX.Y/site-packages/"          (Linux / macOS)
 #   - "lib/pythonX.Yt/site-packages/"         (Linux / macOS, free-threaded)
 #   - "Lib/site-packages/" or "lib/site-packages/" (Windows, Python <= 3.14)
-#   - "lib/python/site-packages/"             (Windows, Python >= 3.15)
+#   - "lib/python/site-packages/" or "Lib/python/site-packages/" (Windows, Python >= 3.15)
 site_packages_prefix_pattern = re.compile(
-    r"^(?:site-packages|lib/python(?:\d+(?:\.\d+)?t?)?/site-packages|[Ll]ib/site-packages)/"
+    r"^(?:site-packages|[Ll]ib/(?:python(?:\d+(?:\.\d+)?t?)?/)?site-packages)/"
 )
 
 
