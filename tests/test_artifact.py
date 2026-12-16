@@ -30,6 +30,12 @@ def test_windows_py315_lib_python_dist_info():
     assert get_pypi_names_and_version(files) == {"pyyaml": "6.0.3"}
 
 
+def test_windows_py315_capital_lib_python_dist_info():
+    """Path from onnxruntime-1.32.0 win-64 py315h13e97e1_200_cuda134."""
+    files = ["Lib/python/site-packages/onnxruntime-1.32.0.dist-info/METADATA"]
+    assert get_pypi_names_and_version(files) == {"onnxruntime": "1.32.0"}
+
+
 def test_free_threaded_dist_info():
     """Free-threaded builds (python_abi *_cp314t, *_cp315t) on Linux and macOS
     use lib/pythonX.Yt/site-packages/. Paths from markupsafe-3.0.4 linux-64
