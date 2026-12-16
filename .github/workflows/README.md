@@ -4,3 +4,17 @@ We've split up the workflows as there is a limit in how many jobs a single workf
 Conda-forge is able to fill up the limit on it's own.
 
 This could be improved by templating the workflows, we're open to PR's that improve this.
+
+## Re-extracting records
+
+The updaters skip packages that are already in the index. After fixing a bug in the mapping extraction,
+run `delete_records.yml` to remove the wrong records; the next updater run adds them again.
+
+1. Run it with `dry_run` (the default) and check the counts in the log.
+2. Disable the scheduled updater of the channel, e.g. `gh workflow disable updater_conda_forge.yml`.
+   A real run waits for a running updater, but GitHub keeps only one waiting run per concurrency group,
+   so the next scheduled updater would cancel it.
+3. Run it again with `dry_run` disabled.
+4. Enable the updater again, e.g. `gh workflow enable updater_conda_forge.yml`.
+
+The deleted hashes return a 404 until the updater has processed them.

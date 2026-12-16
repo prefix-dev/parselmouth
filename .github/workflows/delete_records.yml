@@ -1,0 +1,77 @@
+name: Delete mapping records
+
+# Removes records so that the next updater run re-extracts them, e.g. after
+# fixing a bug in the mapping extraction. See README.md in this directory.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'The conda channel to delete records from'
+        required: true
+        type: choice
+        options:
+          - conda-forge
+          - bioconda
+          - pytorch
+          - tango-controls
+        default: conda-forge
+      names:
+        description: 'Conda package names, separated by spaces (optional if match is set)'
+        required: false
+        type: string
+      match:
+        description: 'Regex searched in the filename and dependencies (optional if names is set)'
+        required: false
+        type: string
+      subdirs:
+        description: 'Subdirs, separated by spaces (default: all)'
+        required: false
+        type: string
+      only_null:
+        description: 'Only delete records without a PyPI mapping'
+        required: false
+        type: boolean
+        default: true
+      dry_run:
+        description: 'Only list what would be deleted'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# A real run shares the group of update_channel_v0_v1.yml, because both rewrite
+# the channel index. A dry run only reads, so it does not have to wait.
+concurrency:
+  group: ${{ inputs.dry_run && format('delete-dry-run-{0}', github.run_id) || format('update-{0}', inputs.channel) }}
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: prefix-dev/setup-pixi@v0.10.1
+
+      - name: Delete records
+        run: |
+          args=(--channel "$CHANNEL")
+          if [ -n "$MATCH" ]; then args+=(--match "$MATCH"); fi
+          if [ "$ONLY_NULL" = "true" ]; then args+=(--only-null); fi
+          if [ "$DRY_RUN" = "false" ]; then args+=(--no-dry-run); fi
+          read -ra subdirs <<< "$SUBDIRS"
+          for subdir in "${subdirs[@]}"; do args+=(--subdir "$subdir"); done
+          read -ra names <<< "$NAMES"
+          pixi run parselmouth delete "${args[@]}" -- "${names[@]}"
+        env:
+          # Passed through the environment so that inputs are never run as shell code
+          CHANNEL: ${{ inputs.channel }}
+          NAMES: ${{ inputs.names }}
+          MATCH: ${{ inputs.match }}
+          SUBDIRS: ${{ inputs.subdirs }}
+          ONLY_NULL: ${{ inputs.only_null }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          R2_PREFIX_ACCOUNT_ID: ${{ secrets.R2_PREFIX_ACCOUNT_ID }}
+          R2_PREFIX_ACCESS_KEY_ID: ${{ secrets.R2_PREFIX_ACCESS_KEY_ID }}
+          R2_PREFIX_SECRET_ACCESS_KEY: ${{ secrets.R2_PREFIX_SECRET_ACCESS_KEY }}
+          R2_PREFIX_BUCKET: ${{ secrets.R2_PREFIX_BUCKET }}
