@@ -1,5 +1,4 @@
 import re
-from typing import Optional
 import logging
 from parselmouth.internals.artifact import extract_artifact_mapping
 from parselmouth.internals.channels import SupportedChannels
@@ -20,21 +19,21 @@ dist_pattern_compiled = re.compile(dist_info_pattern)
 egg_pattern_compiled = re.compile(egg_info_pattern)
 
 
-def check_if_is_direct_url(package_name: str, url: Optional[str]) -> bool:
+def check_if_is_direct_url(package_name: str, url: str | list[str] | None) -> bool:
     if not url:
         return False
-    urls = None
+    urls: list[str]
     if not isinstance(url, str):
         logging.warning(f"{package_name} contains multiple urls")
         urls = url
     else:
-        urls = list(url)
+        urls = [url]
 
     if all(
-        url.startswith("https://pypi.io/packages/")
-        or url.startswith("https://pypi.org/packages/")
-        or url.startswith("https://pypi.python.org/packages/")
-        for url in urls
+        u.startswith("https://pypi.io/packages/")
+        or u.startswith("https://pypi.org/packages/")
+        or u.startswith("https://pypi.python.org/packages/")
+        for u in urls
     ):
         return False
 
