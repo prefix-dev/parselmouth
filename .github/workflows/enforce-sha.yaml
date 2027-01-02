@@ -12,7 +12,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Ensure SHA pinned actions
-        uses: zgosalvez/github-actions-ensure-sha-pinned-actions@c5fc58bd0be7a4b94b73ce40250322d5b838a108 # v5
+        uses: zgosalvez/github-actions-ensure-sha-pinned-actions@0240c9e7ecf9130da8cb8263b3691240e5b2de16 # v6
         with:
           allowlist: |
             prefix-dev/
